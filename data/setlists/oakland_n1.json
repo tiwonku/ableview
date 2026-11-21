@@ -1,0 +1,180 @@
+{
+  "name": "oakland_n1",
+  "updatedAt": "2026-11-20T03:37:34.586Z",
+  "items": [
+    {
+      "rowId": "158",
+      "title": "Time Has Come",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "177",
+      "title": "Where I'm Trying To Go",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "244",
+      "title": "The Day is Gone",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "179",
+      "title": "With A Little Love",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "245",
+      "title": "Switch Up",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "112",
+      "title": "Out Of Time",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "173",
+      "title": "Where Are You Going",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "195",
+      "title": "No Soy De Aqui",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "8",
+      "title": "Aimin At Your Head",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "113",
+      "title": "People Drifting",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "149",
+      "title": "Summer's Gone",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "22",
+      "title": "Butterfly",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "246",
+      "title": "alfonso",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "11",
+      "title": "Almost Familiar",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "156",
+      "title": "Through The Years",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "139",
+      "title": "Solar Sailor",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "70",
+      "title": "Hot Like Rox",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "185",
+      "title": "Wheel Within A Wheel",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "34",
+      "title": "Dark As The Sky",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "124",
+      "title": "Regular Priority",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "159",
+      "title": "Time To Build A Home",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "169",
+      "title": "We Must Go On",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "247",
+      "title": "feeling healing",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "248",
+      "title": "Summer's Thirst",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "184",
+      "title": "You Get High",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "45",
+      "title": "Drift Away",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "140",
+      "title": "Something's Wrong",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "249",
+      "title": "vans / tupac swirl",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "29",
+      "title": "Cold Feeling",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "165",
+      "title": "Up & Down I Go",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "24",
+      "title": "Can't Stop Me Now",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "47",
+      "title": "Electro Cali",
+      "status": "confirmed"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "show-start",
+      "label": "Show start",
+      "at": "20:00:00:00",
+      "skip": false
+    },
+    {
+      "id": "curfew",
+      "label": "Curfew",
+      "at": "23:00:00:00",
+      "skip": false
+    }
+  ]
+}
