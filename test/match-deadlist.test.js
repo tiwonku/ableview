@@ -274,15 +274,18 @@ test('validateConfig rejects a blank match.deadlistFile', () => {
   assert.throws(() => validateConfig(cfg), /deadlistFile/);
 });
 
-test("Don't match and Allow are wired on the hero, chips, and session grid", () => {
+test("Don't match and Allow stay on the live clip; the list lives in Settings", () => {
   const root = fileURLToPath(new URL('..', import.meta.url));
   const viewSrc = readFileSync(join(root, 'public/shared/view-render.js'), 'utf8');
+  const sessionViewSrc = readFileSync(join(root, 'public/shared/session-render.js'), 'utf8');
   const stripSrc = readFileSync(join(root, 'public/shared/playing-clips-strip.js'), 'utf8');
   const sessionSrc = readFileSync(join(root, 'public/shared/session-tracks.js'), 'utf8');
   const clientSrc = readFileSync(join(root, 'public/shared/ws-client.js'), 'utf8');
+  const settingsSrc = readFileSync(join(root, 'public/shared/admin-settings.js'), 'utf8');
   assert.match(viewSrc, /Don't match/);
   assert.match(viewSrc, /onDeadlistClip/);
-  assert.match(viewSrc, /mountDeadlist/);
+  assert.doesNotMatch(viewSrc, /mountDeadlist|renderDeadlistList/);
+  assert.doesNotMatch(sessionViewSrc, /renderDeadlistList/);
   assert.match(stripSrc, /playing-clip-chip-deadlist-btn/);
   assert.match(stripSrc, /playing-clip-chip-allow-btn/);
   assert.match(sessionSrc, /session-track-deadlist-btn/);
@@ -291,4 +294,7 @@ test("Don't match and Allow are wired on the hero, chips, and session grid", () 
   assert.match(clientSrc, /onDeadlistClip: onDeadlist/);
   assert.match(clientSrc, /onAllowClip: onAllow/);
   assert.match(clientSrc, /lastDeadlist != null/);
+  assert.match(clientSrc, /applyDeadlist/);
+  assert.match(settingsSrc, /deadlist-settings/);
+  assert.match(settingsSrc, /Global for this AbleView/);
 });

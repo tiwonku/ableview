@@ -616,6 +616,38 @@ body.layout-operator .clip-name--pinned {
   background: rgba(76, 139, 245, 0.28);
 }
 
+.deadlist-settings {
+  margin-top: 0.35rem;
+}
+
+.deadlist-settings-summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.deadlist-settings-summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.deadlist-settings .deadlist {
+  margin-top: 0.55rem;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+}
+
+.deadlist-settings-error {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: #ffb4b4;
+}
+
 .deadlist {
   display: flex;
   flex-direction: column;

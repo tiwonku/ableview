@@ -1,6 +1,6 @@
-/** Admin / session list of clip names that must not auto-match. */
+/** Global list of clip names that must not auto-match. */
 
-export function renderDeadlistList({ clips, onAllowClip } = {}) {
+export function renderDeadlistList({ clips, onAllowClip, showHeading = true } = {}) {
   const list = Array.isArray(clips) ? clips.filter((entry) => entry?.norm) : [];
   if (!list.length || typeof document === 'undefined') return null;
 
@@ -8,15 +8,17 @@ export function renderDeadlistList({ clips, onAllowClip } = {}) {
   section.className = 'deadlist';
   section.setAttribute('aria-label', "Clips that don't match");
 
-  const title = document.createElement('h2');
-  title.className = 'deadlist-title';
-  title.textContent = "Don't match";
-  section.appendChild(title);
+  if (showHeading) {
+    const title = document.createElement('h2');
+    title.className = 'deadlist-title';
+    title.textContent = "Don't match";
+    section.appendChild(title);
 
-  const hint = document.createElement('p');
-  hint.className = 'deadlist-hint';
-  hint.textContent = 'These clips stay off the cue sheet until you allow them.';
-  section.appendChild(hint);
+    const hint = document.createElement('p');
+    hint.className = 'deadlist-hint';
+    hint.textContent = 'These clips stay off the cue sheet until you allow them.';
+    section.appendChild(hint);
+  }
 
   const items = document.createElement('ul');
   items.className = 'deadlist-items';

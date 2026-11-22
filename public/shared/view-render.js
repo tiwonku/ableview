@@ -51,8 +51,6 @@ import { copyTextToClipboard } from './clipboard.js';
 import { buildDashboardZones } from './admin-dashboard.js';
 import { mountProgramPanel } from './admin-program.js';
 import { renderSceneBanner, renderSessionTracks } from './session-tracks.js';
-import { renderDeadlistList } from './deadlist-list.js';
-
 const TRANSPORT_PLAY_ICON = `<svg class="transport-indicator-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5.5v13l11-6.5L8 5.5z"/></svg>`;
 const TRANSPORT_PAUSE_ICON = `<svg class="transport-indicator-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 5h3.5v14H7V5zm6.5 0H17v14h-3.5V5z"/></svg>`;
 const EDIT_ICON = `<svg class="view-edit-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
@@ -416,14 +414,6 @@ function paintLiveBarTempo(payload) {
   const spoken = formatTempo(payload.tempo);
   tempo.title = `Ableton tempo: ${spoken}`;
   tempo.setAttribute('aria-label', `Ableton tempo ${spoken}`);
-}
-
-function mountDeadlist(parent, deadlist, onAllowClip) {
-  const section = renderDeadlistList({
-    clips: deadlist?.clips,
-    onAllowClip,
-  });
-  if (section) parent.appendChild(section);
 }
 
 function renderNoMatchPanel(root, {
@@ -1813,7 +1803,6 @@ function renderAdminDashboard(root, ctx) {
     onClearPin,
     onDeadlistClip,
     onAllowClip,
-    deadlist = null,
     getMomentWho = null,
     operatorViews = [],
     boardMode = 'dashboard',
@@ -1936,7 +1925,6 @@ function renderAdminDashboard(root, ctx) {
     onAllowClip,
     compact: true,
   });
-  mountDeadlist(sessionPane, deadlist, onAllowClip);
 
   const showSetDrawer = setDrawerOpen === true && !busy;
   if (showSetDrawer) {
@@ -1997,7 +1985,6 @@ export function renderAdmin(root, {
   onClearPin,
   onDeadlistClip,
   onAllowClip,
-  deadlist = null,
   getMomentWho = null,
   boardMode = 'detail',
   onBoardModeChange,
@@ -2040,7 +2027,6 @@ export function renderAdmin(root, {
       onClearPin,
       onDeadlistClip,
       onAllowClip,
-      deadlist,
       getMomentWho,
       operatorViews,
       boardMode,
@@ -2111,8 +2097,6 @@ export function renderAdmin(root, {
       liveColorColumns,
     });
   }
-
-  mountDeadlist(root, deadlist, onAllowClip);
 
   if (pinSession && pinPanel) {
     renderPinPanel(root, pinPanel);

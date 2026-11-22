@@ -449,14 +449,7 @@ export function connectView({
 
     if (msg.type === 'deadlist' && msg.deadlist) {
       lastDeadlist = msg.deadlist;
-      if (
-        showingSettings
-        || statusOnly
-        || editSession
-        || aliasSession
-        || pinSession
-      ) return;
-      if (currentViewId === 'admin' || currentViewId === 'session') render();
+      if (showingSettings) settingsOverlay?.applyDeadlist?.(msg.deadlist);
       return;
     }
 
@@ -1496,7 +1489,6 @@ export function connectView({
         onPinRow: postPin,
         onDeadlistClip: onDeadlist,
         onAllowClip: onAllow,
-        deadlist: lastDeadlist,
         onCancelEdit: cancelEdit,
         onSaveEdit: saveEdit,
         getMomentWho,
@@ -1619,7 +1611,6 @@ export function connectView({
         onClearPin: clearPin,
         onDeadlistClip: onDeadlist,
         onAllowClip: onAllow,
-        deadlist: lastDeadlist,
         getMomentWho,
         boardMode: currentViewId === 'admin' ? boardMode : 'detail',
         onBoardModeChange: currentViewId === 'admin' ? setBoardMode : undefined,

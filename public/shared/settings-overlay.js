@@ -28,5 +28,8 @@ export function attachSettingsOverlay(appTarget) {
     applyLiveColors: (status) => {
       panel?.applyLiveColors?.(status);
     },
+    applyDeadlist: (deadlist) => {
+      panel?.applyDeadlist?.(deadlist);
+    },
   };
 }

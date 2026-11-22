@@ -1,6 +1,7 @@
 // Admin settings panel (M7). Fetches/patches /api/config/settings.
 
 import { copyTextToClipboard } from './clipboard.js';
+import { renderDeadlistList } from './deadlist-list.js';
 import {
   defaultShareViewId,
   listedViews,
@@ -1393,7 +1394,50 @@ function renderSacnGroup(settings, sacnStatus, nics) {
   return group;
 }
 
-function renderForm(root, settings, { onSave, onSync, onSimTransport, onSimStep, status, sheetStatus, syncStatus, ingestStatus, timecodeStatus, sacnStatus, oscOutStatus, programStatus, orbitStatus, nics, share, shareViewId, onShareViewChange, setlistLibrary, simTransport }) {
+function renderDeadlistSettings({
+  clips,
+  open = false,
+  busy = false,
+  error = null,
+  onToggle,
+  onAllow,
+} = {}) {
+  const list = Array.isArray(clips) ? clips.filter((entry) => entry?.norm) : [];
+  const details = el('details', 'deadlist-settings');
+  details.dataset.role = 'deadlist-settings';
+  details.open = open === true;
+
+  const summary = el('summary', 'deadlist-settings-summary');
+  summary.textContent = list.length ? `Don't match (${list.length})` : "Don't match";
+  details.appendChild(summary);
+
+  const hint = el('p', 'settings-sim-hint');
+  hint.textContent = 'Global for this AbleView. A blocked clip stays off the cue sheet on every set and session until you allow it.';
+  details.appendChild(hint);
+
+  if (error) details.appendChild(el('p', 'deadlist-settings-error', error));
+
+  if (!list.length) {
+    details.appendChild(el('p', 'settings-sim-hint', 'No clips are blocked.'));
+  } else {
+    const section = renderDeadlistList({
+      clips: list,
+      onAllowClip: busy ? undefined : onAllow,
+      showHeading: false,
+    });
+    if (section) details.appendChild(section);
+    if (busy) {
+      for (const button of details.querySelectorAll('button')) button.disabled = true;
+    }
+  }
+
+  details.addEventListener('toggle', () => {
+    onToggle?.(details.open);
+  });
+  return details;
+}
+
+function renderForm(root, settings, { onSave, onSync, onSimTransport, onSimStep, status, sheetStatus, syncStatus, ingestStatus, timecodeStatus, sacnStatus, oscOutStatus, programStatus, orbitStatus, nics, share, shareViewId, onShareViewChange, setlistLibrary, simTransport, deadlistClips, deadlistOpen, deadlistBusy, deadlistError, onDeadlistToggle, onAllowDeadlist }) {
   root.innerHTML = '';
 
   const heading = el('h2', 'section-title', 'Settings');
@@ -1608,8 +1652,16 @@ function renderForm(root, settings, { onSave, onSync, onSimTransport, onSimStep,
   includeArrRow.appendChild(includeArrLabel);
   matchGroup.appendChild(includeArrRow);
   const matchHint = el('p', 'settings-sim-hint');
-  matchHint.textContent = 'Leave Arrangement matching off for Session-view shows. Stopping a Session clip can fall back to a leftover Arrangement clip that is not in the mix. Generic clips (INTRO, LAYOUT, DROP) never match a song. Don\'t match on a live cue keeps that clip name from auto-matching until you allow it.';
+  matchHint.textContent = 'Leave Arrangement matching off for Session-view shows. Stopping a Session clip can fall back to a leftover Arrangement clip that is not in the mix. Generic clips (INTRO, LAYOUT, DROP) never match a song. Don\'t match on a live cue blocks that name everywhere; allow it again below.';
   matchGroup.appendChild(matchHint);
+  matchGroup.appendChild(renderDeadlistSettings({
+    clips: deadlistClips,
+    open: deadlistOpen,
+    busy: deadlistBusy,
+    error: deadlistError,
+    onToggle: onDeadlistToggle,
+    onAllow: onAllowDeadlist,
+  }));
   bottomRow.appendChild(matchGroup);
 
   const clockRow = el('div', 'settings-row settings-row-single');
@@ -1674,6 +1726,10 @@ export function mountSettingsPanel(rootSelector) {
   let shareViewId = 'band';
   let setlistLibrary = [];
   let simTransport = { status: null, message: '', busy: false };
+  let deadlistClips = [];
+  let deadlistOpen = false;
+  let deadlistBusy = false;
+  let deadlistError = null;
   let pollTimer = null;
   let stopped = false;
 
@@ -1702,7 +1758,74 @@ export function mountSettingsPanel(rootSelector) {
       },
       setlistLibrary,
       simTransport,
+      deadlistClips,
+      deadlistOpen,
+      deadlistBusy,
+      deadlistError,
+      onDeadlistToggle: (open) => {
+        deadlistOpen = open === true;
+      },
+      onAllowDeadlist: allowDeadlistedClip,
     });
+  }
+
+  function paintDeadlistSettings() {
+    const existing = root.querySelector('[data-role="deadlist-settings"]');
+    if (!existing) return;
+    deadlistOpen = existing.open;
+    const next = renderDeadlistSettings({
+      clips: deadlistClips,
+      open: deadlistOpen,
+      busy: deadlistBusy,
+      error: deadlistError,
+      onToggle: (open) => {
+        deadlistOpen = open === true;
+      },
+      onAllow: allowDeadlistedClip,
+    });
+    existing.replaceWith(next);
+  }
+
+  function applyDeadlist(deadlist) {
+    if (stopped || !Array.isArray(deadlist?.clips)) return;
+    deadlistClips = deadlist.clips;
+    deadlistError = null;
+    paintDeadlistSettings();
+  }
+
+  async function loadDeadlist() {
+    try {
+      const res = await fetch('/api/match/deadlist');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.clips)) deadlistClips = data.clips;
+    } catch {
+      // settings still load; the list stays empty until the next push
+    }
+  }
+
+  async function allowDeadlistedClip(norm) {
+    const key = String(norm ?? '').trim();
+    if (!key || deadlistBusy) return;
+    deadlistBusy = true;
+    deadlistError = null;
+    paintDeadlistSettings();
+    try {
+      const res = await fetch('/api/match/deadlist', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ norm: key }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? `Allow failed (${res.status})`);
+      if (Array.isArray(data.clips)) deadlistClips = data.clips;
+      deadlistError = null;
+    } catch (err) {
+      deadlistError = err.message ?? 'Allow failed';
+    } finally {
+      deadlistBusy = false;
+      paintDeadlistSettings();
+    }
   }
 
   function refreshAbletonSimTransport() {
@@ -1869,7 +1992,7 @@ export function mountSettingsPanel(rootSelector) {
     serverSupportsSacn = data.settings?.sacn !== undefined;
     settings = normalizeSettings(data.settings);
     if (data.oscOutStatus) oscOutStatus = data.oscOutStatus;
-    await Promise.all([loadSheetStatus(), loadHealthStatus(), loadNics(), loadSetlistLibrary(), loadSimTransport()]);
+    await Promise.all([loadSheetStatus(), loadHealthStatus(), loadNics(), loadSetlistLibrary(), loadSimTransport(), loadDeadlist()]);
     if (!serverSupportsTimecode) {
       status = {
         ok: false,
@@ -2032,5 +2155,5 @@ export function mountSettingsPanel(rootSelector) {
     root.replaceChildren();
   }
 
-  return { unmount, applyLiveColors };
+  return { unmount, applyLiveColors, applyDeadlist };
 }
