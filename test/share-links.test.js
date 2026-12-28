@@ -59,6 +59,13 @@ test('buildSharePayload lists views and does not recommend when two private NICs
   assert.equal(shareUrl(share.origins[0].origin, 'visuals'), 'http://10.0.0.8:8080/views/visuals');
   assert.equal(defaultShareViewId(share.views), 'band');
   assert.equal(listedViews([{ id: 'setlist', title: 'Set' }])[0].path, '/views/setlist');
+  assert.deepEqual(
+    listedViews({
+      band: { title: 'Band' },
+      'breath-viz': { title: 'Breath viz', system: true, nav: false },
+    }).map((v) => v.id),
+    ['band'],
+  );
 });
 
 test('shareFromNetResponse uses server share or builds a fallback', () => {

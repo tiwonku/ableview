@@ -13,6 +13,8 @@ import {
   quartersPerBar,
   sampleBreathWave,
 } from './breath-math.js';
+import { breathVizPath } from './breath-viz-query.js';
+import { withKioskQuery } from './kiosk-controls.js';
 
 const SAVE_DEBOUNCE_MS = 250;
 const BAR_PRESETS = [0.25, 0.5, 1, 2, 4];
@@ -380,7 +382,11 @@ export function mountBreathPage(root, { getPayload } = {}) {
   enable.id = 'breathEnabled';
   const enableText = el('span', null, 'Send over OSC');
   enableLabel.append(enable, enableText);
-  header.append(title, enableLabel);
+  const vizLink = el('a', 'breath-viz-link', 'Visualizers');
+  vizLink.href = withKioskQuery(breathVizPath({ look: 'orb', mode: 'full', preview: true }));
+  const headerActions = el('div', 'breath-header-actions');
+  headerActions.append(vizLink, enableLabel);
+  header.append(title, headerActions);
 
   const warn = el('p', 'breath-warn');
   warn.hidden = true;

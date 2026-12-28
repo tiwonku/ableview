@@ -6268,6 +6268,98 @@ body.setlist-row-modal-open {
   font-weight: 600;
 }
 
+.breath-header-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1.1rem;
+}
+
+.breath-viz-link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.breath-viz-link:hover,
+.breath-viz-link:focus-visible {
+  text-decoration: underline;
+}
+
+/* Breath shader pages (/views/breath-viz). Hidden from operator nav. */
+
+html:has(body.layout-breath-viz),
+body.layout-breath-viz {
+  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0d13;
+}
+
+body.layout-breath-viz-overlay,
+html:has(body.layout-breath-viz-overlay) {
+  background: transparent;
+}
+
+body.layout-breath-viz-overlay.layout-breath-viz-preview,
+html:has(body.layout-breath-viz-overlay.layout-breath-viz-preview) {
+  background-color: #2a2e38;
+  background-image:
+    linear-gradient(45deg, #3a3f4c 25%, transparent 25%),
+    linear-gradient(-45deg, #3a3f4c 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #3a3f4c 75%),
+    linear-gradient(-45deg, transparent 75%, #3a3f4c 75%);
+  background-size: 24px 24px;
+  background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+}
+
+#breath-viz-canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+.breath-viz-preview {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  padding: 0.7rem 1rem 0.9rem;
+  background: rgba(11, 13, 19, 0.78);
+  color: var(--text);
+}
+
+.breath-viz-preview[hidden] {
+  display: none;
+}
+
+.breath-viz-preview a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.breath-viz-preview a.is-active {
+  color: var(--text);
+}
+
+.breath-viz-looks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.85rem;
+}
+
+.breath-viz-hint {
+  margin: 0;
+  width: 100%;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
 .breath-warn {
   margin: 0 0 0.85rem;
   padding: 0.65rem 0.8rem;

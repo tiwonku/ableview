@@ -641,6 +641,9 @@ export function loadConfig({ configPath = './config/config.json', envPath = '.en
   if (!config.views.breath) {
     config.views.breath = { title: 'Breath', system: true };
   }
+  if (!config.views['breath-viz']) {
+    config.views['breath-viz'] = { title: 'Breath viz', system: true, nav: false };
+  }
 
   // Secrets and machine-specific settings come from the environment (§8).
   config.secrets = {

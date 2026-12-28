@@ -15,6 +15,7 @@ import { listIpv4Interfaces } from '../sacn/nics.js';
 import { DEFAULT_LIVE_COLOR_COLUMNS } from '../core/live-colors.js';
 import { buildSharePayload } from '../../public/shared/share-links.js';
 import { collectOperatorViews } from '../../public/shared/admin-dashboard.js';
+import { isHiddenNavView } from '../../public/shared/view-nav.js';
 import { resolveShowClock } from '../../public/shared/show-clock.js';
 
 function parseViewId(request) {
@@ -42,7 +43,7 @@ export async function createViewServer({
   function getConnectedViewCount() {
     let count = 0;
     for (const { viewId } of clients.values()) {
-      if (viewId !== 'admin') count++;
+      if (viewId !== 'admin' && !isHiddenNavView(viewId)) count++;
     }
     return count;
   }
@@ -354,10 +355,12 @@ export async function createViewServer({
       fields: viewConfig.fields ?? [],
       payload: clientPayload(),
       simulated: isSimulated(),
-      views: Object.entries(config.views).map(([id, v]) => ({
-        id,
-        title: v.title ?? id,
-      })),
+      views: Object.entries(config.views)
+        .filter(([id, v]) => !isHiddenNavView(id) && v?.nav !== false)
+        .map(([id, v]) => ({
+          id,
+          title: v.title ?? id,
+        })),
     };
     if (sessionLog) {
       init.sessionLog = buildSessionLogBroadcast(sessionLog);

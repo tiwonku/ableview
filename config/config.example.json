@@ -294,6 +294,11 @@
       "title": "Breath",
       "system": true
     },
+    "breath-viz": {
+      "title": "Breath viz",
+      "system": true,
+      "nav": false
+    },
     "admin": {
       "title": "Admin",
       "system": true

@@ -1,5 +1,7 @@
 // LAN share URLs for operator views (phones / laptops on the same network).
 
+import { isHiddenNavView } from './view-nav.js';
+
 export function isUnspecifiedOrLoopback(address) {
   const ip = String(address ?? '').trim();
   return ip === '' || ip === '0.0.0.0' || ip === '127.0.0.1' || ip === '::' || ip === '::1';
@@ -67,13 +69,15 @@ export function listedViews(views) {
         if (!id) return null;
         return { id: String(id), title: v?.title ?? String(id), path: viewSharePath(id) };
       })
-      .filter(Boolean);
+      .filter((v) => v && !isHiddenNavView(v.id));
   }
-  return Object.entries(views ?? {}).map(([id, v]) => ({
-    id,
-    title: v?.title ?? id,
-    path: viewSharePath(id),
-  }));
+  return Object.entries(views ?? {})
+    .filter(([id, v]) => !isHiddenNavView(id) && v?.nav !== false)
+    .map(([id, v]) => ({
+      id,
+      title: v?.title ?? id,
+      path: viewSharePath(id),
+    }));
 }
 
 export function defaultShareViewId(views) {

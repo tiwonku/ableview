@@ -480,4 +480,6 @@ test('breath page wires Start inhale now to the shared offset helper', () => {
   assert.match(src, /Rise straight mid/);
   assert.match(src, /Fall straight mid/);
   assert.match(src, /activeElement !== pair\.num/);
+  assert.match(src, /Visualizers/);
+  assert.match(src, /breathVizPath/);
 });
