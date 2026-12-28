@@ -137,6 +137,8 @@
     "breath": {
       "enabled": false,
       "rateHz": 60,
+      "clock": "ableton",
+      "freeBpm": 60,
       "cycleBeats": 8,
       "phaseOffsetBeats": 0,
       "min": 0,

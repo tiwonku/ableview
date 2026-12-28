@@ -1,13 +1,21 @@
-// Shared breath envelope (Node OSC out + /views/breath preview).
+// Shared breath envelope (Node OSC out + /views/breath preview + visualizers).
 // Song beat is Ableton quarter notes (same unit as NowPlaying.beat).
+// Free clock converts wall time to the same beat unit at freeBpm.
 
 export const BREATH_CURVES = Object.freeze(['linear', 'easeIn', 'easeOut', 'easeInOut']);
+export const BREATH_CLOCKS = Object.freeze(['ableton', 'free']);
 export const BREATH_POWER_MIN = 1;
 export const BREATH_POWER_MAX = 8;
+export const BREATH_FREE_BPM_MIN = 20;
+export const BREATH_FREE_BPM_MAX = 200;
+/** Free clock origin so OSC cycle ints stay in range and UI bar counts stay readable. */
+export const BREATH_FREE_EPOCH_MS = Date.UTC(2026, 0, 1);
 
 export const DEFAULT_BREATH = Object.freeze({
   enabled: false,
   rateHz: 60,
+  clock: 'ableton',
+  freeBpm: 60,
   cycleBeats: 8,
   phaseOffsetBeats: 0,
   min: 0,
@@ -164,9 +172,16 @@ export function normalizeBreathSettings(raw = {}) {
   const fallStraight = clamp01(src.fallStraight ?? DEFAULT_BREATH.fallStraight);
   const rateHz = Math.min(60, Math.max(1, Math.round(finiteOr(src.rateHz, DEFAULT_BREATH.rateHz))));
   const cycleBeats = finiteOr(src.cycleBeats, DEFAULT_BREATH.cycleBeats);
+  const clock = BREATH_CLOCKS.includes(src.clock) ? src.clock : DEFAULT_BREATH.clock;
+  const freeBpm = Math.min(
+    BREATH_FREE_BPM_MAX,
+    Math.max(BREATH_FREE_BPM_MIN, finiteOr(src.freeBpm, DEFAULT_BREATH.freeBpm)),
+  );
   return {
     enabled: src.enabled === true,
     rateHz,
+    clock,
+    freeBpm,
     cycleBeats: cycleBeats > 0 ? cycleBeats : DEFAULT_BREATH.cycleBeats,
     phaseOffsetBeats: finiteOr(src.phaseOffsetBeats, DEFAULT_BREATH.phaseOffsetBeats),
     min,
@@ -271,6 +286,37 @@ export function sampleBreathWave(settings, steps = 128) {
     points.push({ phase, value: env.value, segment: env.segment });
   }
   return points;
+}
+
+/** Wall-clock milliseconds → Ableton-style quarter notes at freeBpm. */
+export function freeBreathBeat(now, freeBpm = DEFAULT_BREATH.freeBpm) {
+  const stamp = Number(now);
+  const bpm = Number(freeBpm);
+  if (!Number.isFinite(stamp) || !(bpm > 0)) return null;
+  return ((stamp - BREATH_FREE_EPOCH_MS) / 1000) * (bpm / 60);
+}
+
+/**
+ * One beat position for every breath consumer.
+ * Ableton mode follows Live transport. Free mode ignores Live and uses wall clock.
+ */
+export function resolveBreathBeat({
+  settings,
+  transport,
+  lastEvent = null,
+  now,
+  wallNow,
+} = {}) {
+  const s = normalizeBreathSettings(settings);
+  if (s.clock === 'free') {
+    return freeBreathBeat(wallNow ?? now ?? Date.now(), s.freeBpm);
+  }
+  const interp = interpolateSongBeat({ ...(transport ?? {}), now });
+  if (interp != null) return interp;
+  const songTime = Number(lastEvent?.songTime);
+  if (Number.isFinite(songTime)) return songTime;
+  const beat = Number(lastEvent?.beat);
+  return Number.isFinite(beat) ? beat : null;
 }
 
 export function interpolateSongBeat({

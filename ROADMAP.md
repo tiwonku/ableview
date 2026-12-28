@@ -40,7 +40,7 @@ post-v2026.
 | **Responsive operator views** | Viewport-fitted Band/Lighting/Visuals for ultrawide and short displays (e.g. Xeneon Edge 2560×720); multi-column fields, line-clamp + expand for long text. | ✅ done |
 | **Session cue log** | Append-only JSONL (`track_clip` + `match` events in one file); watched-track clip changes + sheet match changes; Art-Net timestamp when live; admin toggle, session name → rotate file; sim auto-start optional. | ✅ done |
 | **OSC clock rebroadcast** | UDP fan-out of Live transport: tempo, 1-based beat-in-bar, bar, `is_playing`, signature. Multiple destinations from admin settings. Clip/cue triggers still not sent. | ✅ done |
-| **OSC breath envelope** | One global Ableton-locked breath on the same OSC destinations as clock. 30/60 Hz `/ableview/breath/*` (value, phase, cycle, inhale/exhale/hold). Freeze when Live stops; jump with arrangement; phase offset in beats. Live shape editor + waveform at `/views/breath`. | ✅ done |
+| **OSC breath envelope** | One global breath on the same OSC destinations as clock. Clock modes: Ableton song beat (freeze when Live stops) or Free BPM from wall clock. 30/60 Hz `/ableview/breath/*` (value, phase, cycle, inhale/exhale/hold). Phase offset in beats. Live shape editor + waveform at `/views/breath`. | ✅ done |
 | **bestMatch over watched tracks** | Match all playing watched clips; bpm-stem normalize (no key regex); optional ALS Folder soft key; Session per-deck match/confidence/winner. Cue track optional. `match.includeArrangement` (default off) keeps leftover Arrangement clips visible on the board without letting them win the cue. | ✅ done |
 | **Setlist editor / viewer** | Named JSON setlists of cue-sheet rows; dedicated `/views/setlist` glance + editor; pin uses existing override. Auto-saves; switch/save-as for other nights. | ✅ done |
 | **In-app moments** | Dope button on every view (`who` = view id) + typed note row on Set (below Log). Same `POST /api/moments` as Companion; green/red flash feedback. | ✅ done |
@@ -50,7 +50,7 @@ post-v2026.
 | **Show capture** | Optional live copy of the session JSONL to the show website. `seq` / `lineId` are per log title. Disk write stays on the log path; HTTP drains a queue. Set-view **Site** checkbox. `SHOW_CAPTURE_URL` and `SHOW_CAPTURE_SECRET` in `.env`. | ✅ done |
 | **Logged sets + EDL** | `/views/sets` lists session logs (link from the Set log bar, not a nav tab). One set exports a Resolve timeline-marker EDL: songs from collapsed `match` rows, dopes, optional notes, session-clock stamps. | ✅ done |
 | **Show timer** | Milestones on the set (show start, set break, curfew). Countdown module (`type: "timer"`) on any operator view. Clock matches the session log: live Art-Net, otherwise the show-box clock. | ✅ done |
-| **Breath visualizers** | Example shader pages at `/views/breath-viz` for OBS browser sources and TouchDesigner Web Render TOP. Full orb/rings and overlay wash. Linked from `/views/breath` only; hidden from operator nav. | ✅ done |
+| **Breath visualizers** | Example shader pages at `/views/breath-viz` for OBS browser sources and TouchDesigner Web Render TOP. Full orb/rings and overlay wash. Follow the breath-engine clock only. Linked from `/views/breath` only; hidden from operator nav. | ✅ done |
 
 ---
 

@@ -185,6 +185,7 @@ export function createOscOutput({
   sendPacket = null,
   lockPath,
   now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
+  wallNow = () => Date.now(),
   setIntervalFn = null,
   clearIntervalFn = clearInterval,
   reclaimMs = OSC_OUT_RECLAIM_MS,
@@ -348,6 +349,7 @@ export function createOscOutput({
     getSettings: () => getConfig().oscOut?.breath,
     dispatch,
     now,
+    wallNow,
     setIntervalFn,
     clearIntervalFn,
   });

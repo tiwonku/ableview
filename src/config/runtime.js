@@ -15,6 +15,8 @@ function serializeBreath(breath) {
   return {
     enabled: src.enabled,
     rateHz: src.rateHz,
+    clock: src.clock,
+    freeBpm: src.freeBpm,
     cycleBeats: src.cycleBeats,
     phaseOffsetBeats: src.phaseOffsetBeats,
     min: src.min,

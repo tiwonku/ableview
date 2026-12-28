@@ -7,10 +7,13 @@ import {
   barsToBeats,
   breathAt,
   ease,
+  BREATH_FREE_EPOCH_MS,
+  freeBreathBeat,
   interpolateSongBeat,
   normalizeBreathSettings,
   phaseOffsetForInhaleAt,
   quartersPerBar,
+  resolveBreathBeat,
 } from '../public/shared/breath-math.js';
 import { DEFAULTS, validateConfig } from '../src/config/index.js';
 import { createBus, EVENTS } from '../src/core/bus.js';
@@ -68,6 +71,11 @@ test('normalizeBreathSettings defaults and clamps curve power', () => {
   assert.equal(normalizeBreathSettings({ fallPower: 99 }).fallPower, 8);
   assert.equal(normalizeBreathSettings({}).riseStraight, 0);
   assert.equal(normalizeBreathSettings({ fallStraight: 4 }).fallStraight, 1);
+  assert.equal(normalizeBreathSettings({}).clock, 'ableton');
+  assert.equal(normalizeBreathSettings({}).freeBpm, 60);
+  assert.equal(normalizeBreathSettings({ clock: 'wall' }).clock, 'ableton');
+  assert.equal(normalizeBreathSettings({ freeBpm: 4 }).freeBpm, 20);
+  assert.equal(normalizeBreathSettings({ freeBpm: 400 }).freeBpm, 200);
 });
 
 test('straight mid is a smooth bezier toward a linear ramp', () => {
@@ -176,6 +184,30 @@ test('null song beat is idle at min', () => {
   assert.equal(idle.value, 0.1);
   assert.equal(idle.cycle, 0);
   assert.equal(idle.inhale, 0);
+});
+
+test('free clock ignores Live freeze and follows wall time', () => {
+  assert.equal(freeBreathBeat(BREATH_FREE_EPOCH_MS, 120), 0);
+  assert.equal(freeBreathBeat(BREATH_FREE_EPOCH_MS + 500, 120), 1);
+  const frozen = {
+    songBeat: 0,
+    tempo: 120,
+    isPlaying: false,
+    receivedAt: 0,
+    frozenBeat: 1.25,
+  };
+  assert.equal(resolveBreathBeat({
+    settings: shape({ clock: 'ableton' }),
+    transport: frozen,
+    now: 2000,
+    wallNow: 2000,
+  }), 1.25);
+  assert.equal(resolveBreathBeat({
+    settings: shape({ clock: 'free', freeBpm: 120 }),
+    transport: frozen,
+    now: 2000,
+    wallNow: BREATH_FREE_EPOCH_MS + 500,
+  }), 1);
 });
 
 test('interpolateSongBeat advances while playing and freezes when stopped', () => {
@@ -377,6 +409,10 @@ test('validateConfig rejects invalid breath knobs', () => {
   assert.throws(() => validateConfig(cfg), /fallPower/);
   cfg.oscOut.breath = { ...DEFAULTS.oscOut.breath, riseStraight: 1.5 };
   assert.throws(() => validateConfig(cfg), /riseStraight/);
+  cfg.oscOut.breath = { ...DEFAULTS.oscOut.breath, clock: 'wall' };
+  assert.throws(() => validateConfig(cfg), /clock/);
+  cfg.oscOut.breath = { ...DEFAULTS.oscOut.breath, freeBpm: 4 };
+  assert.throws(() => validateConfig(cfg), /freeBpm/);
 });
 
 test('createOscOutput sends breath on the shared destinations when enabled', async () => {
@@ -435,6 +471,49 @@ test('createOscOutput sends breath on the shared destinations when enabled', asy
   out.stop();
 });
 
+test('createOscOutput free clock keeps breathing while Live is stopped', async () => {
+  const bus = createBus();
+  const sent = [];
+  let wall = Date.UTC(2026, 0, 1);
+  const intervals = [];
+  const config = {
+    oscOut: {
+      enabled: true,
+      destinations: [{ host: '192.168.1.10', port: 9000 }],
+      breath: shape({ enabled: true, clock: 'free', freeBpm: 120, cycleBeats: 4 }),
+    },
+    ingest: { abletonHost: '127.0.0.1', oscSendPort: 11000 },
+  };
+  const out = createOscOutput({
+    getConfig: () => config,
+    bus,
+    log: silentLog,
+    sendPacket: (packet) => sent.push(packet),
+    now: () => 0,
+    wallNow: () => wall,
+    setIntervalFn: (fn, ms) => {
+      intervals.push({ fn, ms });
+      return 1;
+    },
+    clearIntervalFn: () => {},
+  });
+  await out.start();
+  bus.emit(EVENTS.NOW_PLAYING, makeNowPlaying({
+    source: SOURCES.ABLETONOSC,
+    tempo: 90,
+    beat: 0,
+    isPlaying: false,
+  }));
+  const first = sent.filter((p) => p.address === BREATH_OSC_ADDRESSES.VALUE).map((p) => p.args[0].value);
+  assert.ok(first.length >= 1);
+  wall = Date.UTC(2026, 0, 1) + 500;
+  intervals[0].fn();
+  const values = sent.filter((p) => p.address === BREATH_OSC_ADDRESSES.VALUE).map((p) => p.args[0].value);
+  assert.ok(values.length >= 2);
+  assert.notEqual(values[0], values[values.length - 1]);
+  out.stop();
+});
+
 test('createOscOutput does not send breath when breath is disabled', async () => {
   const bus = createBus();
   const sent = [];
@@ -482,4 +561,6 @@ test('breath page wires Start inhale now to the shared offset helper', () => {
   assert.match(src, /activeElement !== pair\.num/);
   assert.match(src, /Visualizers/);
   assert.match(src, /breathVizPath/);
+  assert.match(src, /Free BPM/);
+  assert.match(src, /resolveBreathBeat/);
 });

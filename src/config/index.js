@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import dotenv from 'dotenv';
-import { BREATH_CURVES, BREATH_POWER_MAX, BREATH_POWER_MIN, DEFAULT_BREATH } from '../../public/shared/breath-math.js';
+import { BREATH_CLOCKS, BREATH_CURVES, BREATH_FREE_BPM_MAX, BREATH_FREE_BPM_MIN, BREATH_POWER_MAX, BREATH_POWER_MIN, DEFAULT_BREATH } from '../../public/shared/breath-math.js';
 import { DEFAULT_LIVE_COLOR_SLOTS, DEFAULT_STATIC_COLOR_SLOTS } from '../core/live-colors.js';
 import {
   COLOR_SIM_ALTERNATE_MAX_MS,
@@ -438,6 +438,12 @@ export function validateConfig(config) {
         if (!(Number.isInteger(hz) && hz >= 1 && hz <= 60)) {
           errors.push('oscOut.breath.rateHz must be an integer 1–60');
         }
+      }
+      if (breath.clock != null && !BREATH_CLOCKS.includes(breath.clock)) {
+        errors.push(`oscOut.breath.clock must be one of: ${BREATH_CLOCKS.join(', ')}`);
+      }
+      if (breath.freeBpm != null && !(Number.isFinite(breath.freeBpm) && breath.freeBpm >= BREATH_FREE_BPM_MIN && breath.freeBpm <= BREATH_FREE_BPM_MAX)) {
+        errors.push(`oscOut.breath.freeBpm must be a number ${BREATH_FREE_BPM_MIN}–${BREATH_FREE_BPM_MAX}`);
       }
       if (breath.cycleBeats != null && !(Number.isFinite(breath.cycleBeats) && breath.cycleBeats > 0)) {
         errors.push('oscOut.breath.cycleBeats must be > 0');

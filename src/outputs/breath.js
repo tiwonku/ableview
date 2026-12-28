@@ -2,8 +2,8 @@ import {
   DEFAULT_BREATH,
   applyBreathTransport,
   breathAt,
-  interpolateSongBeat,
   normalizeBreathSettings,
+  resolveBreathBeat,
 } from '../../public/shared/breath-math.js';
 
 export { DEFAULT_BREATH, normalizeBreathSettings };
@@ -101,17 +101,11 @@ function mergeNowPlaying(prev, event) {
   };
 }
 
-function fallbackSongBeat(event) {
-  const songTime = Number(event?.songTime);
-  if (Number.isFinite(songTime)) return songTime;
-  const beat = Number(event?.beat);
-  return Number.isFinite(beat) ? beat : null;
-}
-
 export function createBreathRuntime({
   getSettings,
   dispatch,
   now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
+  wallNow = () => Date.now(),
   setIntervalFn = null,
   clearIntervalFn = clearInterval,
   setTimeoutFn = setTimeout,
@@ -143,8 +137,13 @@ export function createBreathRuntime({
     const settings = normalizeBreathSettings(getSettings());
     if (!settings.enabled) return;
     const stamp = now();
-    let songBeat = interpolateSongBeat({ ...transport, now: stamp });
-    if (songBeat == null) songBeat = fallbackSongBeat(lastEvent);
+    const songBeat = resolveBreathBeat({
+      settings,
+      transport,
+      lastEvent,
+      now: stamp,
+      wallNow: wallNow(),
+    });
     const { packets, sent } = breathPacketDiff(breathAt(songBeat, settings), lastSent);
     lastSent = sent;
     if (packets.length) dispatch(packets);

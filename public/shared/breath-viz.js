@@ -1,13 +1,13 @@
 // Shader breath visualizer for OBS browser sources and TouchDesigner Web Render TOP.
-// Follows the same Ableton-locked envelope as /views/breath. No operator chrome.
+// Follows the same breath-engine clock as /views/breath. No operator chrome.
 
 import {
   DEFAULT_BREATH,
   INITIAL_BREATH_TRANSPORT,
   applyBreathTransport,
   breathAt,
-  interpolateSongBeat,
   normalizeBreathSettings,
+  resolveBreathBeat,
 } from './breath-math.js';
 import {
   BREATH_VIZ_LOOKS,
@@ -29,7 +29,6 @@ precision mediump float;
 uniform vec2 u_resolution;
 uniform float u_value;
 uniform float u_phase;
-uniform float u_time;
 uniform float u_overlay;
 uniform float u_look;
 uniform float u_inhale;
@@ -63,7 +62,7 @@ void main() {
       alpha = body * 0.72 + glow * 0.40;
     }
   } else if (u_look < 1.5) {
-    float wave = 0.5 + 0.5 * sin((r * 22.0 - u_phase * 6.28318 - u_time * 0.15) * 3.0);
+    float wave = 0.5 + 0.5 * sin((r * 22.0 - u_phase * 6.28318) * 3.0);
     float ring = smoothstep(0.55, 0.95, wave) * smoothstep(0.62, 0.18, r);
     float pulse = mix(0.25, 1.0, value);
     color = mix(color, tint, ring * pulse);
@@ -122,7 +121,6 @@ function createGlProgram(gl) {
       resolution: gl.getUniformLocation(program, 'u_resolution'),
       value: gl.getUniformLocation(program, 'u_value'),
       phase: gl.getUniformLocation(program, 'u_phase'),
-      time: gl.getUniformLocation(program, 'u_time'),
       overlay: gl.getUniformLocation(program, 'u_overlay'),
       look: gl.getUniformLocation(program, 'u_look'),
       inhale: gl.getUniformLocation(program, 'u_inhale'),
@@ -248,14 +246,11 @@ export function mountBreathViz({ canvas, previewRoot, search = location.search }
   let settings = { ...DEFAULT_BREATH };
   let transport = { ...INITIAL_BREATH_TRANSPORT };
   let lastEvent = null;
-  let fallbackAt = null;
   let raf = 0;
   let pollTimer = 0;
   let ws = null;
   let reconnectTimer = 0;
   let destroyed = false;
-  const startedAt = performance.now();
-
   const gl = canvas.getContext('webgl', {
     alpha: true,
     premultipliedAlpha: false,
@@ -288,33 +283,27 @@ export function mountBreathViz({ canvas, previewRoot, search = location.search }
 
   function currentSongBeat() {
     const now = Date.now();
-    const songBeat = interpolateSongBeat({ ...transport, now });
-    if (songBeat != null) {
-      fallbackAt = null;
-      return { songBeat, fallback: false };
-    }
-    // Internal sim currently emits tempo without beat. Keep the examples moving.
-    if (transport.isPlaying === true && Number(transport.tempo) > 0) {
-      if (fallbackAt == null) fallbackAt = now;
-      const beats = ((now - fallbackAt) / 1000) * (Number(transport.tempo) / 60);
-      return { songBeat: beats, fallback: true };
-    }
-    return { songBeat: null, fallback: false };
+    return resolveBreathBeat({
+      settings,
+      transport,
+      lastEvent,
+      now,
+      wallNow: now,
+    });
   }
 
   function currentState() {
-    const { songBeat } = currentSongBeat();
-    return breathAt(songBeat, settings);
+    return breathAt(currentSongBeat(), settings);
   }
 
   function paint() {
     if (destroyed) return;
-    const clock = currentSongBeat();
-    const state = breathAt(clock.songBeat, settings);
+    const songBeat = currentSongBeat();
+    const state = breathAt(songBeat, settings);
     if (liveStateEl) {
-      liveStateEl.textContent = clock.songBeat == null
-        ? 'Waiting for transport…'
-        : `value ${state.value.toFixed(3)} · phase ${state.phase.toFixed(3)}${clock.fallback ? ' · sim tempo fallback (no song beat)' : ''}`;
+      liveStateEl.textContent = songBeat == null
+        ? 'Waiting for breath clock…'
+        : `value ${state.value.toFixed(3)} · phase ${state.phase.toFixed(3)} · ${settings.clock === 'free' ? 'free' : 'ableton'}`;
     }
     const size = resizeCanvas(canvas);
     if (gpu && gl) {
@@ -328,7 +317,6 @@ export function mountBreathViz({ canvas, previewRoot, search = location.search }
       gl.uniform2f(gpu.loc.resolution, size.w, size.h);
       gl.uniform1f(gpu.loc.value, state.value);
       gl.uniform1f(gpu.loc.phase, state.phase);
-      gl.uniform1f(gpu.loc.time, (performance.now() - startedAt) / 1000);
       gl.uniform1f(gpu.loc.overlay, query.overlay ? 1 : 0);
       gl.uniform1f(gpu.loc.look, query.shader);
       gl.uniform1f(gpu.loc.inhale, state.inhale);

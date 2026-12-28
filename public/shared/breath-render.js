@@ -1,5 +1,8 @@
 import {
+  BREATH_CLOCKS,
   BREATH_CURVES,
+  BREATH_FREE_BPM_MAX,
+  BREATH_FREE_BPM_MIN,
   BREATH_POWER_MAX,
   BREATH_POWER_MIN,
   DEFAULT_BREATH,
@@ -7,10 +10,10 @@ import {
   applyBreathTransport,
   barsToBeats,
   breathAt,
-  interpolateSongBeat,
   normalizeBreathSettings,
   phaseOffsetForInhaleAt,
   quartersPerBar,
+  resolveBreathBeat,
   sampleBreathWave,
 } from './breath-math.js';
 import { breathVizPath } from './breath-viz-query.js';
@@ -261,7 +264,7 @@ export function mountBreathPreview(host, { getPayload } = {}) {
   function paint() {
     if (parked) return;
     const now = Date.now();
-    const songBeat = interpolateSongBeat({ ...transport, now });
+    const songBeat = resolveBreathBeat({ settings, transport, now, wallNow: now });
     const state = breathAt(songBeat, settings);
     drawBreathWave(canvas, settings, songBeat == null ? null : state.phase, { compact: true });
   }
@@ -301,15 +304,19 @@ export function mountBreathPreview(host, { getPayload } = {}) {
   paint();
   raf = requestAnimationFrame(loop);
 
-  fetchSettings()
-    .then((all) => {
+  async function refreshSettings() {
+    try {
+      const all = await fetchSettings();
       if (destroyed) return;
       settings = normalizeBreathSettings(all.settings?.oscOut?.breath ?? DEFAULT_BREATH);
       paint();
-    })
-    .catch(() => {
+    } catch {
       // Keep defaults so the preview still runs offline.
-    });
+    }
+  }
+
+  refreshSettings();
+  const settingsPoll = setInterval(refreshSettings, 2000);
 
   const ro = typeof ResizeObserver === 'function'
     ? new ResizeObserver((entries) => {
@@ -336,6 +343,7 @@ export function mountBreathPreview(host, { getPayload } = {}) {
     destroy() {
       destroyed = true;
       if (raf) cancelAnimationFrame(raf);
+      clearInterval(settingsPoll);
       ro?.disconnect();
       wrap.remove();
       parkNode?.remove();
@@ -430,6 +438,22 @@ export function mountBreathPage(root, { getPayload } = {}) {
     if (hint) row.append(el('p', 'settings-field-hint', hint));
     return row;
   }
+
+  const clockMode = document.createElement('select');
+  clockMode.className = 'settings-input';
+  for (const id of BREATH_CLOCKS) {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = id === 'free' ? 'Free BPM' : 'Ableton';
+    clockMode.appendChild(opt);
+  }
+
+  const freeBpm = document.createElement('input');
+  freeBpm.type = 'number';
+  freeBpm.min = String(BREATH_FREE_BPM_MIN);
+  freeBpm.max = String(BREATH_FREE_BPM_MAX);
+  freeBpm.step = '1';
+  freeBpm.className = 'settings-input';
 
   const rate = document.createElement('select');
   rate.className = 'settings-input';
@@ -577,14 +601,20 @@ export function mountBreathPage(root, { getPayload } = {}) {
   const clockGroup = el('fieldset', 'settings-group');
   clockGroup.append(
     el('legend', null, 'Clock'),
-    field('Cycle length (beats)', cycle, 'Ableton quarter notes. Bar presets use the current time signature.'),
+    field(
+      'Clock',
+      clockMode,
+      'Ableton follows Live song beat and freezes when transport stops. Free BPM runs from wall clock even if Live is stopped or the sim has no beat.',
+    ),
+    field('Free BPM', freeBpm, 'Used only in Free BPM mode. Cycle length is still counted in quarter notes.'),
+    field('Cycle length (beats)', cycle, 'Quarter notes. Bar presets use the current time signature.'),
     field('Bar presets', presets),
     field('Phase offset (beats)', phase),
     field('Nudge', phaseSlider),
     field(
       'Align',
       inhaleNow,
-      'Tap when inhale should start. Sets phase so rise begins at the current song position.',
+      'Tap when inhale should start. Sets phase so rise begins at the current breath clock position.',
     ),
     field('Send rate', rate),
   );
@@ -620,6 +650,8 @@ export function mountBreathPage(root, { getPayload } = {}) {
     return normalizeBreathSettings({
       enabled: enable.checked,
       rateHz: Number(rate.value),
+      clock: clockMode.value,
+      freeBpm: Number(freeBpm.value),
       cycleBeats: Number(cycle.value),
       phaseOffsetBeats: Number(phase.value),
       min: Number(min.value),
@@ -641,6 +673,9 @@ export function mountBreathPage(root, { getPayload } = {}) {
     const s = normalizeBreathSettings(next);
     enable.checked = s.enabled;
     rate.value = String(s.rateHz === 60 ? 60 : 30);
+    clockMode.value = s.clock;
+    freeBpm.value = String(s.freeBpm);
+    freeBpm.disabled = s.clock !== 'free';
     cycle.value = String(s.cycleBeats);
     phase.value = String(s.phaseOffsetBeats);
     phaseSlider.value = String(s.phaseOffsetBeats);
@@ -773,9 +808,13 @@ export function mountBreathPage(root, { getPayload } = {}) {
 
   let lastPhase = 0;
 
-  function paintLive() {
+  function currentBreathBeat() {
     const now = Date.now();
-    const songBeat = interpolateSongBeat({ ...transport, now });
+    return resolveBreathBeat({ settings, transport, now, wallNow: now });
+  }
+
+  function paintLive() {
+    const songBeat = currentBreathBeat();
     const state = breathAt(songBeat, settings);
     lastPhase = state.phase;
     meterEls.value.textContent = formatNum(state.value, 3);
@@ -787,13 +826,16 @@ export function mountBreathPage(root, { getPayload } = {}) {
       state.hold ? 'hold' : null,
     ].filter(Boolean);
     meterEls.gates.textContent = gates.join(' · ') || '—';
-    meterEls.clock.textContent = formatBarBeat(
-      songBeat,
-      transport.signatureNumerator,
-      transport.signatureDenominator,
-    );
-    const frozen = transport.isPlaying !== true && songBeat != null;
-    meterEls.frozen.textContent = songBeat == null ? 'waiting' : transport.isPlaying ? 'playing' : 'frozen';
+    const free = settings.clock === 'free';
+    meterEls.clock.textContent = free
+      ? `${formatNum(settings.freeBpm, 0)} BPM`
+      : formatBarBeat(
+        songBeat,
+        transport.signatureNumerator,
+        transport.signatureDenominator,
+      );
+    const frozen = !free && transport.isPlaying !== true && songBeat != null;
+    meterEls.frozen.textContent = songBeat == null ? 'waiting' : free ? 'free' : transport.isPlaying ? 'playing' : 'frozen';
     meters.querySelectorAll('.stat')[5]?.classList.toggle('warn', frozen);
     inhaleNow.disabled = songBeat == null;
     drawWave(canvas, settings, songBeat == null ? null : state.phase);
@@ -806,6 +848,11 @@ export function mountBreathPage(root, { getPayload } = {}) {
   }
 
   enable.addEventListener('change', onFormChange);
+  clockMode.addEventListener('change', () => {
+    freeBpm.disabled = clockMode.value !== 'free';
+    onFormChange();
+  });
+  freeBpm.addEventListener('input', onFormChange);
   rate.addEventListener('change', onFormChange);
   cycle.addEventListener('input', onFormChange);
   phase.addEventListener('input', () => {
@@ -831,7 +878,7 @@ export function mountBreathPage(root, { getPayload } = {}) {
     onFormChange();
   });
   inhaleNow.addEventListener('click', () => {
-    const songBeat = interpolateSongBeat({ ...transport, now: Date.now() });
+    const songBeat = currentBreathBeat();
     const offset = phaseOffsetForInhaleAt(songBeat, Number(cycle.value) || settings.cycleBeats);
     if (offset == null) return;
     phase.value = String(offset);

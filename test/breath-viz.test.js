@@ -80,7 +80,9 @@ test('breath viz page is a chrome-free shader client', () => {
   assert.match(src, /view=breath-viz/);
   assert.match(src, /getContext\('webgl'/);
   assert.match(src, /u_value/);
-  assert.match(src, /sim tempo fallback/);
+  assert.match(src, /resolveBreathBeat/);
+  assert.doesNotMatch(src, /sim tempo fallback/);
+  assert.doesNotMatch(src, /u_time/);
 });
 
 test('serves breath viz HTML and keeps it off the nav payload', async () => {
