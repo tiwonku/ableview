@@ -1,5 +1,6 @@
 // Shader breath visualizer for OBS browser sources and TouchDesigner Web Render TOP.
 // Follows the same breath-engine clock as /views/breath. No operator chrome.
+// White mask looks: full mode is white on black; overlay is white with alpha.
 
 import {
   DEFAULT_BREATH,
@@ -31,56 +32,36 @@ uniform float u_value;
 uniform float u_phase;
 uniform float u_overlay;
 uniform float u_look;
-uniform float u_inhale;
-uniform float u_exhale;
-uniform float u_hold;
 
 void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * u_resolution) / max(min(u_resolution.x, u_resolution.y), 1.0);
   float r = length(uv);
   float value = clamp(u_value, 0.0, 1.0);
-  vec3 inhaleCol = vec3(0.36, 0.62, 0.98);
-  vec3 exhaleCol = vec3(0.96, 0.62, 0.32);
-  vec3 holdCol = vec3(0.42, 0.86, 0.68);
-  vec3 tint = mix(inhaleCol, exhaleCol, u_exhale);
-  tint = mix(tint, holdCol, u_hold);
-
-  vec3 color = vec3(0.04, 0.05, 0.08);
-  float alpha = 1.0 - u_overlay;
+  float mask = 0.0;
 
   if (u_look < 0.5) {
     float radius = mix(0.14, 0.40, value);
     float body = smoothstep(radius + 0.012, radius - 0.018, r);
     float glow = exp(-pow((r - radius) * 9.0, 2.0));
     float core = smoothstep(radius, 0.0, r) * 0.35;
-    color = mix(color, tint, body);
-    color += tint * glow * 0.85;
-    color += vec3(1.0) * core * body;
-    alpha = max(alpha, body * 0.96 + glow * 0.55);
-    if (u_overlay > 0.5) {
-      color = tint * (body + glow);
-      alpha = body * 0.72 + glow * 0.40;
-    }
+    mask = clamp(body + glow * 0.85 + core * body, 0.0, 1.0);
   } else if (u_look < 1.5) {
     float wave = 0.5 + 0.5 * sin((r * 22.0 - u_phase * 6.28318) * 3.0);
     float ring = smoothstep(0.55, 0.95, wave) * smoothstep(0.62, 0.18, r);
     float pulse = mix(0.25, 1.0, value);
-    color = mix(color, tint, ring * pulse);
-    alpha = max(alpha * 0.0 + (1.0 - u_overlay), ring * pulse * mix(0.95, 0.55, u_overlay));
-    if (u_overlay < 0.5) alpha = 1.0;
+    mask = ring * pulse;
   } else {
     float veil = smoothstep(0.12, 0.92, r + (1.0 - value) * 0.22);
     float rim = smoothstep(0.38, 0.95, r) * mix(0.28, 0.62, value);
-    color = tint * (0.45 + 0.55 * value);
-    alpha = veil * mix(0.18, 0.46, value) + rim;
-    if (u_overlay < 0.5) {
-      vec3 bg = vec3(0.04, 0.05, 0.08);
-      color = mix(bg, tint, veil * 0.55 + rim);
-      alpha = 1.0;
-    }
+    mask = clamp(veil * mix(0.18, 0.46, value) + rim, 0.0, 1.0);
+    if (u_overlay < 0.5) mask = clamp(veil * 0.55 + rim, 0.0, 1.0);
   }
 
-  gl_FragColor = vec4(color, clamp(alpha, 0.0, 1.0));
+  if (u_overlay > 0.5) {
+    gl_FragColor = vec4(vec3(1.0), mask);
+  } else {
+    gl_FragColor = vec4(vec3(mask), 1.0);
+  }
 }
 `;
 
@@ -123,9 +104,6 @@ function createGlProgram(gl) {
       phase: gl.getUniformLocation(program, 'u_phase'),
       overlay: gl.getUniformLocation(program, 'u_overlay'),
       look: gl.getUniformLocation(program, 'u_look'),
-      inhale: gl.getUniformLocation(program, 'u_inhale'),
-      exhale: gl.getUniformLocation(program, 'u_exhale'),
-      hold: gl.getUniformLocation(program, 'u_hold'),
     },
   };
 }
@@ -148,18 +126,17 @@ function drawFallback(ctx, canvas, state, query) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (query.overlay) ctx.clearRect(0, 0, w, h);
   else {
-    ctx.fillStyle = '#0b0d13';
+    ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, w, h);
   }
   const cx = w / 2;
   const cy = h / 2;
   const minSide = Math.min(w, h);
   const value = Math.min(1, Math.max(0, state.value));
-  const inhale = state.exhale ? '#f59e42' : state.inhale ? '#5b8def' : '#3ecf8e';
   if (query.look === 'wash') {
     const grd = ctx.createRadialGradient(cx, cy, minSide * 0.08, cx, cy, minSide * 0.55);
-    grd.addColorStop(0, 'rgba(0,0,0,0)');
-    grd.addColorStop(1, inhale);
+    grd.addColorStop(0, 'rgba(255,255,255,0)');
+    grd.addColorStop(1, '#fff');
     ctx.globalAlpha = query.overlay ? 0.12 + value * 0.28 : 0.35 + value * 0.4;
     ctx.fillStyle = grd;
     ctx.fillRect(0, 0, w, h);
@@ -167,7 +144,7 @@ function drawFallback(ctx, canvas, state, query) {
     return;
   }
   if (query.look === 'rings') {
-    ctx.strokeStyle = inhale;
+    ctx.strokeStyle = '#fff';
     ctx.lineWidth = Math.max(2, minSide * 0.008);
     for (let i = 1; i <= 5; i++) {
       ctx.globalAlpha = (query.overlay ? 0.25 : 0.55) * value + 0.1;
@@ -180,7 +157,7 @@ function drawFallback(ctx, canvas, state, query) {
   }
   const radius = minSide * (0.14 + value * 0.26);
   ctx.beginPath();
-  ctx.fillStyle = inhale;
+  ctx.fillStyle = '#fff';
   ctx.globalAlpha = query.overlay ? 0.7 : 1;
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.fill();
@@ -319,9 +296,6 @@ export function mountBreathViz({ canvas, previewRoot, search = location.search }
       gl.uniform1f(gpu.loc.phase, state.phase);
       gl.uniform1f(gpu.loc.overlay, query.overlay ? 1 : 0);
       gl.uniform1f(gpu.loc.look, query.shader);
-      gl.uniform1f(gpu.loc.inhale, state.inhale);
-      gl.uniform1f(gpu.loc.exhale, state.exhale);
-      gl.uniform1f(gpu.loc.hold, state.hold);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     } else if (ctx2d) {
       drawFallback(ctx2d, canvas, state, query);
