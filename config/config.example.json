@@ -153,6 +153,10 @@
       "fallPower": 2,
       "riseStraight": 0,
       "fallStraight": 0
+    },
+    "colors": {
+      "enabled": false,
+      "rateHz": 30
     }
   },
   "orbit": {

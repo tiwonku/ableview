@@ -72,7 +72,7 @@ The tool **MUST NOT** send any OSC message that can mutate the Ableton set.
 
 - All **Ableton-facing** outbound OSC goes through `assertReadOnlyAddress()` in `src/ingest/osc-addresses.js`.
 - The allowlist is the **only** way to emit OSC toward Ableton.
-- Clock rebroadcast (`src/outputs/osc.js`) uses a **separate UDP port** and `/ableview/clock/*` addresses. It MUST NOT target `ingest.abletonHost:oscSendPort`.
+- Clock rebroadcast (`src/outputs/osc.js`) uses a **separate UDP port** and `/ableview/clock/*`, `/ableview/breath/*`, and `/ableview/color/*` addresses. It MUST NOT target `ingest.abletonHost:oscSendPort`.
 - **Never** add write addresses (`/live/**/set`, `/live/**/fire`, `/live/**/create_*`, `/live/**/delete_*`, transport writes).
 - Tests in `test/nfr1-readonly.test.js` scan the adapter source structurally — keep them green.
 
@@ -121,7 +121,7 @@ AbletonOSC / Simulator  →  event bus  →  [matcher]  →  [view server]  → 
 | Sheets | `src/sheets/` | Google Sheets sync + disk cache (M2). |
 | Matcher | `src/match/` | Fuzzy clip → sheet row → `CuePayload` (M3). |
 | Server / views | `src/server/`, `public/` | HTTP + WebSocket operator views (M4–M5). |
-| OSC clock out | `src/outputs/osc.js` | Rebroadcasts Live tempo / beat / bar / transport to configured UDP destinations. |
+| OSC clock out | `src/outputs/osc.js` | Rebroadcasts Live tempo / beat / bar / transport to configured UDP destinations. Breath (`breath.js`) and GrandMA colors (`colors.js`) share its socket. |
 | Logger | `src/core/logger.js` | pino, structured JSON. |
 | Session log | `src/session-log/` | Append-only JSONL of `track_clip`, `match`, and optional `deck_on_air` events (M10, M13e). |
 | Setlist | `src/setlist/` | Named JSON setlists (`data/setlists/`) + `.active.json` sidecar; glance + pin. Sheet-backed rows are not a match source. Local one-off rows are planned in [M17](./docs/plans/M17-setlist-local-rows.md) and would match only while that set is active. |

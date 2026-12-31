@@ -802,6 +802,23 @@ function renderOscOutGroup(settings, oscOutStatus) {
   checkRow.appendChild(label);
   group.appendChild(checkRow);
 
+  // Absent when the running server predates color output; it would drop the setting.
+  if (settings.oscOut?.colors) {
+    const colorCheck = el('input');
+    colorCheck.type = 'checkbox';
+    colorCheck.name = 'oscOutColors';
+    colorCheck.id = 'oscOutColors';
+    colorCheck.checked = settings.oscOut.colors.enabled === true;
+    colorCheck.className = 'settings-checkbox';
+    const colorRow = el('div', 'settings-field settings-field-checkbox');
+    colorRow.appendChild(colorCheck);
+    const colorLabel = el('label', 'settings-checkbox-label');
+    colorLabel.htmlFor = 'oscOutColors';
+    colorLabel.textContent = 'Also send GrandMA colors (needs OSC out and the sACN listener on)';
+    colorRow.appendChild(colorLabel);
+    group.appendChild(colorRow);
+  }
+
   const dests = Array.isArray(settings.oscOut?.destinations) ? settings.oscOut.destinations : [];
   const listLabel = el('p', 'settings-label oscout-dest-heading', 'Destinations');
   group.appendChild(listLabel);
@@ -837,6 +854,9 @@ function renderOscOutGroup(settings, oscOutStatus) {
 
   const map = el('p', 'settings-field-hint oscout-addresses');
   map.textContent = '/ableview/clock/tempo  f   ·  /ableview/clock/beat  i (1-based in-bar)  ·  /ableview/clock/bar  i  ·  /ableview/clock/beat_pulse  i (1 then 0)  ·  /ableview/clock/bar_pulse  i (1 then 0)  ·  /ableview/clock/is_playing  i  ·  /ableview/clock/signature  i i  ·  Breath on /views/breath  ·  /ableview/breath/value  f  ·  /ableview/breath/phase  f  ·  /ableview/breath/cycle  i  ·  /ableview/breath/inhale  i  ·  /ableview/breath/exhale  i  ·  /ableview/breath/hold  i';
+  if (settings.oscOut?.colors) {
+    map.textContent += '  ·  /ableview/color/live  i  ·  /ableview/color/fx/{main,secondary,accent}  f f f (0–1)  ·  /ableview/color/look/{main,secondary,accent}  f f f (0–1)';
+  }
   group.appendChild(map);
 
   return group;
@@ -999,7 +1019,7 @@ function settingsFromForm(form, current) {
         .filter(Boolean),
       debounceMs: Number(fd.get('momentsDebounceMs')),
     },
-    oscOut: oscOutFromForm(fd),
+    oscOut: oscOutFromForm(fd, current),
     externalSources: externalSourcesFromForm(fd, current),
     orbit: {
       enabled: fd.get('orbitEnabled') === 'on',
@@ -1291,7 +1311,7 @@ function renderColorSimControls(settings) {
   return wrap;
 }
 
-function oscOutFromForm(fd) {
+function oscOutFromForm(fd, current) {
   const hosts = fd.getAll('oscOutHost');
   const ports = fd.getAll('oscOutPort');
   const destinations = [];
@@ -1305,6 +1325,7 @@ function oscOutFromForm(fd) {
   return {
     enabled: fd.get('oscOutEnabled') === 'on',
     destinations,
+    ...(current?.oscOut?.colors ? { colors: { enabled: fd.get('oscOutColors') === 'on' } } : {}),
   };
 }
 

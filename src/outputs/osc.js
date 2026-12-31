@@ -2,6 +2,7 @@ import osc from 'osc';
 import { EVENTS } from '../core/bus.js';
 import { liveTransportClock } from '../core/clock.js';
 import { createBreathRuntime } from './breath.js';
+import { createColorRuntime } from './colors.js';
 import {
   DEFAULT_OSC_OUT_LOCK,
   acquireOscOutLock,
@@ -258,6 +259,7 @@ export function createOscOutput({
     sendBlocked = true;
     lastDestKey = null;
     breath.syncTimer(false);
+    colors.sync(false);
     log.error({ owner: resolvedLockPath() ? readOscOutLock(resolvedLockPath()) : null }, reason);
     scheduleReclaim();
   }
@@ -358,6 +360,16 @@ export function createOscOutput({
     return enabled() && getConfig().oscOut?.breath?.enabled === true;
   }
 
+  const colors = createColorRuntime({
+    getSettings: () => getConfig().oscOut?.colors,
+    dispatch,
+    now,
+  });
+
+  function colorsWanted() {
+    return enabled() && getConfig().oscOut?.colors?.enabled === true;
+  }
+
   function onNowPlaying(event) {
     lastEvent = event;
     breath.onNowPlaying(event);
@@ -365,6 +377,7 @@ export function createOscOutput({
   }
 
   bus.on(EVENTS.NOW_PLAYING, onNowPlaying);
+  bus.on(EVENTS.LIVE_COLORS, colors.onLiveColors);
 
   async function openUdp() {
     udp = new osc.UDPPort({
@@ -401,10 +414,12 @@ export function createOscOutput({
     if (alreadyOpen && lastDestKey === nextKey && enabled()) {
       if (lastEvent) breath.onNowPlaying(lastEvent);
       breath.syncTimer(breathWanted());
+      colors.sync(colorsWanted());
       return;
     }
 
     clearPulseTimers({ reset: true });
+    colors.sync(false);
     closeUdp();
     lastSent = null;
     lastDestKey = nextKey;
@@ -429,12 +444,13 @@ export function createOscOutput({
       await openUdp();
     }
     const { destinations } = resolveDestinations(cfg.oscOut, cfg.ingest);
-    log.info({ destinations: destinations.length, breath: breathWanted() }, 'osc clock output ready');
+    log.info({ destinations: destinations.length, breath: breathWanted(), colors: colorsWanted() }, 'osc clock output ready');
     if (lastEvent) {
       breath.onNowPlaying(lastEvent);
       emitFromEvent(lastEvent, { snapshot: true });
     }
     breath.syncTimer(breathWanted());
+    colors.sync(colorsWanted());
   }
 
   function getStatus() {
@@ -451,8 +467,10 @@ export function createOscOutput({
 
   function stop() {
     bus.off(EVENTS.NOW_PLAYING, onNowPlaying);
+    bus.off(EVENTS.LIVE_COLORS, colors.onLiveColors);
     clearReclaimTimer();
     breath.stop();
+    colors.stop();
     clearPulseTimers({ reset: true });
     closeUdp();
     dropLock();

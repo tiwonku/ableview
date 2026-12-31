@@ -8,6 +8,7 @@ import {
   COLOR_SIM_LOOK_B,
   resolveSimPalette,
 } from '../sacn/loopback.js';
+import { normalizeOscColors } from '../outputs/colors.js';
 import { DEFAULT_BREATH, normalizeBreathSettings } from '../../public/shared/breath-math.js';
 
 function serializeBreath(breath) {
@@ -41,6 +42,7 @@ function serializeOscOut(oscOut) {
       ? oscOut.destinations.map((d) => ({ host: d.host, port: d.port }))
       : [],
     breath: serializeBreath(oscOut?.breath),
+    colors: normalizeOscColors(oscOut?.colors),
   };
 }
 

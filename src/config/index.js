@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import dotenv from 'dotenv';
 import { BREATH_CLOCKS, BREATH_CURVES, BREATH_FREE_BPM_MAX, BREATH_FREE_BPM_MIN, BREATH_POWER_MAX, BREATH_POWER_MIN, DEFAULT_BREATH } from '../../public/shared/breath-math.js';
 import { DEFAULT_LIVE_COLOR_SLOTS, DEFAULT_STATIC_COLOR_SLOTS } from '../core/live-colors.js';
+import { DEFAULT_OSC_COLORS } from '../outputs/colors.js';
 import {
   COLOR_SIM_ALTERNATE_MAX_MS,
   COLOR_SIM_ALTERNATE_MIN_MS,
@@ -134,6 +135,7 @@ export const DEFAULTS = Object.freeze({
     enabled: false,
     destinations: [],
     breath: { ...DEFAULT_BREATH },
+    colors: { ...DEFAULT_OSC_COLORS },
   },
   externalSources: [],
   orbit: {
@@ -423,6 +425,20 @@ export function validateConfig(config) {
           errors.push(`${path}.port must be a valid port`);
         }
       });
+    }
+  }
+  const oscColors = oscOut.colors;
+  if (oscColors != null) {
+    if (typeof oscColors !== 'object' || Array.isArray(oscColors)) {
+      errors.push('oscOut.colors must be an object');
+    } else {
+      if (oscColors.enabled != null && typeof oscColors.enabled !== 'boolean') {
+        errors.push('oscOut.colors.enabled must be a boolean');
+      }
+      const hz = oscColors.rateHz;
+      if (hz != null && !(Number.isInteger(hz) && hz >= 1 && hz <= 60)) {
+        errors.push('oscOut.colors.rateHz must be an integer 1–60');
+      }
     }
   }
   const breath = oscOut.breath;
