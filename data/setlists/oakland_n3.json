@@ -1,0 +1,92 @@
+{
+  "name": "oakland_n3",
+  "updatedAt": "2027-01-01T03:33:50.852Z",
+  "items": [
+    {
+      "rowId": "109",
+      "title": "Omega Children",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "30",
+      "title": "Color Of My Soul",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "123",
+      "title": "Rainbows & Waterfalls",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "146",
+      "title": "Still Night",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "62",
+      "title": "Gazing At The Glare",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "76",
+      "title": "I Can See It In Your Face",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "147",
+      "title": "So Bright",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "20",
+      "title": "Bombay Bump",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "195",
+      "title": "No Soy De Aqui",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "172",
+      "title": "Vigs Drop",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "188",
+      "title": "Trip Thru Time",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "201",
+      "title": "Wheels On The Bus",
+      "status": "confirmed"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "milestone",
+      "label": "Mikey Start",
+      "at": "21:00:00:00",
+      "skip": false
+    },
+    {
+      "id": "milestone-2",
+      "label": "show start",
+      "at": "21:45:00:00",
+      "skip": false
+    },
+    {
+      "id": "milestone-3",
+      "label": "COUNTDOWN CUE",
+      "at": "23:58:24:00",
+      "skip": false
+    },
+    {
+      "id": "curfew",
+      "label": "Curfew",
+      "at": "01:00:00:00",
+      "skip": false
+    }
+  ]
+}
