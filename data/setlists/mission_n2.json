@@ -1,0 +1,121 @@
+{
+  "name": "mission_n2",
+  "updatedAt": "2027-01-02T02:25:02.287Z",
+  "items": [
+    {
+      "rowId": "16",
+      "title": "Ask Your Friends",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "174",
+      "title": "Wake Up",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "159",
+      "title": "Time To Build A Home",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "181",
+      "title": "Yellow Bird",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "169",
+      "title": "We Must Go On",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "103",
+      "title": "My Only Hope",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "178",
+      "title": "World Is A Cinema",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "59",
+      "title": "Forever Lost",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "251",
+      "title": "berlin dream smile",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "119",
+      "title": "Private Ledge",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "158",
+      "title": "Time Has Come",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "12",
+      "title": "Always All Ways",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "96",
+      "title": "Looking For Love (But Not So Sure)",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "217",
+      "title": "New Moon Same Dark",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "54",
+      "title": "Fill your EYES",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "180",
+      "title": "World of Illusion",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "122",
+      "title": "Prophet",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "165",
+      "title": "Up & Down I Go",
+      "status": "confirmed"
+    },
+    {
+      "rowId": "201",
+      "title": "Wheels On The Bus",
+      "status": "confirmed"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "milestone",
+      "label": "Opener",
+      "at": "20:00:00:00",
+      "skip": false
+    },
+    {
+      "id": "show-start",
+      "label": "Show start",
+      "at": "20:45:00:00",
+      "skip": false
+    },
+    {
+      "id": "curfew",
+      "label": "Curfew",
+      "at": "00:00:00:00",
+      "skip": false
+    }
+  ]
+}
